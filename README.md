@@ -115,7 +115,9 @@ songs — and the table says so.
 
 The faceplate is a scalable cairo drawing shared by the desktop UI and the
 modgui (`plugins/Mohair/Artwork.hpp`); the modgui is rendered from the same
-code at build time. The UI keeps its aspect ratio and is resizable from 0.5×.
+code at build time. The case is drawn as brushed mohair: a mottled pile, a
+directional nap, a fuzzy case fringe and a fluffy rust band. The static case
+is cached by the UI, so knob moves only repaint the controls. The UI keeps its aspect ratio and is resizable from 0.5×.
 Linux UIs are `ui:X11UI`; Wayland works through XWayland, since LV2 has no
 Wayland UI type.
 

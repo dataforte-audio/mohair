@@ -43,6 +43,12 @@ public:
             fDefaults[i] = fState.value[i];
     }
 
+    ~UIMohair() override
+    {
+        if (fBodySurface != nullptr)
+            cairo_surface_destroy(fBodySurface);
+    }
+
 protected:
     void parameterChanged(const uint32_t index, const float value) override
     {
@@ -69,10 +75,18 @@ protected:
         cairo_set_source_rgb(cr, 0.10, 0.09, 0.08);
         cairo_paint(cr);
 
+        ensureBody();
         cairo_save(cr);
         cairo_translate(cr, fOffX, fOffY);
         cairo_scale(cr, fScale, fScale);
-        mh_art::draw(cr, fState);
+        if (fBodySurface != nullptr) {
+            cairo_save(cr);
+            cairo_scale(cr, 1.0 / fBodyScale, 1.0 / fBodyScale);
+            cairo_set_source_surface(cr, fBodySurface, 0, 0);
+            cairo_paint(cr);
+            cairo_restore(cr);
+        }
+        mh_art::draw(cr, fState, mh_art::kLayerControls);
         cairo_restore(cr);
     }
 
@@ -153,12 +167,37 @@ protected:
 private:
     mh_art::State fState;
     float fDefaults[mh_art::P_COUNT];
+    cairo_surface_t* fBodySurface = nullptr;
+    double fBodyScale = 0.0;
     double fScale = 1.0, fOffX = 0.0, fOffY = 0.0;
     int fDragging = -1;
     double fDragY = 0.0;
     double fDragValue = 0.0;
     int fLastClickParam = -1;
     uint fLastClickTime = 0;
+
+    // The brushed-mohair case is thousands of strokes; render it once at
+    // (at least) 2x design resolution and blit it. The controls are cheap
+    // and are the only part that changes with a parameter.
+    void ensureBody()
+    {
+        const double want = std::min(3.0, std::max(2.0, fScale));
+        if (fBodySurface != nullptr && fBodyScale >= want - 0.01)
+            return;
+        if (fBodySurface != nullptr) {
+            cairo_surface_destroy(fBodySurface);
+            fBodySurface = nullptr;
+        }
+        fBodyScale = want;
+        fBodySurface = cairo_image_surface_create(
+            CAIRO_FORMAT_ARGB32,
+            static_cast<int>(std::ceil(mh_art::W * want)),
+            static_cast<int>(std::ceil(mh_art::H * want)));
+        cairo_t* cr = cairo_create(fBodySurface);
+        cairo_scale(cr, want, want);
+        mh_art::draw(cr, fState, mh_art::kLayerBody);
+        cairo_destroy(cr);
+    }
 
     void updateTransform()
     {

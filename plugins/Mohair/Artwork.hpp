@@ -5,9 +5,10 @@
  * (tools/render_modgui.cpp), so the desktop GUI and the modgui match.
  * Everything is drawn in a fixed design space of W x H units.
  *
- * The look is our own: a warm oatmeal case with a rust woven band, dark
- * knobs and cream print, recalling a mohair blanket rather than any
- * pedal's trade dress. Names and branding are ours.
+ * The look is our own: a brushed oatmeal-mohair case with a fluffy rust
+ * band, a fuzzy case fringe, dark knobs and cream print, recalling a
+ * mohair blanket rather than any pedal's trade dress. Names and branding
+ * are ours.
  *
  * Copyright (C) 2026 Dataforte
  * SPDX-License-Identifier: GPL-2.0-or-later
@@ -103,7 +104,8 @@ enum Align { kLeft, kCenter, kRight };
 
 inline void text(cairo_t* cr, const char* s, double x, double y, double size,
                  const RGB& c, Align align = kCenter, bool bold = true,
-                 const char* family = "DejaVu Sans", double maxw = 0.0)
+                 const char* family = "DejaVu Sans", double maxw = 0.0,
+                 double alpha = 1.0)
 {
     cairo_save(cr);
     cairo_select_font_face(cr, family, CAIRO_FONT_SLANT_NORMAL,
@@ -119,7 +121,7 @@ inline void text(cairo_t* cr, const char* s, double x, double y, double size,
     cairo_translate(cr, x0, y);
     cairo_scale(cr, sx, 1.0);
     cairo_move_to(cr, 0, 0);
-    set(cr, c);
+    set(cr, c, alpha);
     cairo_show_text(cr, s);
     cairo_restore(cr);
     cairo_new_path(cr);
@@ -139,7 +141,137 @@ inline cairo_pattern_t* body_gradient()
     return g;
 }
 
+
+// ---- brushed mohair surface ------------------------------------------
+// A deterministic hash keeps the face identical between the UI, the
+// modgui render and the website hero.
+inline unsigned nextRand(unsigned& s)
+{
+    s ^= s << 13; s ^= s >> 17; s ^= s << 5;
+    return s;
+}
+
+inline double rand01(unsigned& s)
+{
+    return (nextRand(s) & 0xffffffu) / 16777216.0;
+}
+
+constexpr RGB kFluffBody[5] = {
+    { 0.995, 0.968, 0.910 }, { 0.930, 0.880, 0.795 },
+    { 0.845, 0.785, 0.690 }, { 0.730, 0.660, 0.560 },
+    { 0.585, 0.505, 0.415 }
+};
+constexpr RGB kFluffEdge[5] = {
+    { 1.000, 0.975, 0.915 }, { 0.940, 0.890, 0.795 },
+    { 0.805, 0.735, 0.630 }, { 0.625, 0.545, 0.445 },
+    { 0.455, 0.375, 0.300 }
+};
+constexpr RGB kFluffBand[5] = {
+    { 0.985, 0.680, 0.400 }, { 0.905, 0.485, 0.245 },
+    { 0.760, 0.320, 0.150 }, { 0.555, 0.205, 0.090 },
+    { 0.995, 0.915, 0.790 }
+};
+
+inline void fiber(cairo_t* cr, double x, double y, double angle, double len,
+                  double curl, double width, const RGB& c, double alpha)
+{
+    const double dx = std::cos(angle) * len;
+    const double dy = std::sin(angle) * len;
+    const double px = -std::sin(angle), py = std::cos(angle);
+    const double w1 = curl * 0.55, w2 = curl * 0.80;
+    cairo_move_to(cr, x, y);
+    cairo_curve_to(cr,
+                   x + dx * 0.22 + px * w1, y + dy * 0.22 + py * w1,
+                   x + dx * 0.68 - px * w2, y + dy * 0.68 - py * w2,
+                   x + dx, y + dy);
+    // a wide, very faint halo under a short core reads as a soft pile
+    set(cr, c, alpha * 0.24);
+    cairo_set_line_width(cr, width * 3.6);
+    cairo_stroke_preserve(cr);
+    set(cr, c, alpha);
+    cairo_set_line_width(cr, width);
+    cairo_stroke(cr);
+    cairo_new_path(cr);
+}
+
+inline void mottle(cairo_t* cr, unsigned seed, double x0, double y0,
+                   double x1, double y1, int count, const RGB* pal, int npal,
+                   double rMin, double rMax, double aMin, double aMax)
+{
+    for (int i = 0; i < count; ++i) {
+        const double x = x0 + rand01(seed) * (x1 - x0);
+        const double y = y0 + rand01(seed) * (y1 - y0);
+        const double r = rMin + rand01(seed) * (rMax - rMin);
+        const double a = aMin + rand01(seed) * (aMax - aMin);
+        const RGB& c = pal[int(rand01(seed) * npal) % npal];
+        cairo_pattern_t* g = cairo_pattern_create_radial(x, y, 0, x, y, r);
+        cairo_pattern_add_color_stop_rgba(g, 0, c.r, c.g, c.b, a);
+        cairo_pattern_add_color_stop_rgba(g, 1, c.r, c.g, c.b, 0.0);
+        cairo_set_source(cr, g);
+        cairo_arc(cr, x, y, r, 0, 2 * M_PI);
+        cairo_fill(cr);
+        cairo_pattern_destroy(g);
+    }
+    cairo_new_path(cr);
+}
+
+inline void fluffField(cairo_t* cr, unsigned seed, double x0, double y0,
+                       double x1, double y1, int count, const RGB* pal, int npal,
+                       double lenMin, double lenMax, double aMin, double aMax,
+                       double baseAngle, double spread)
+{
+    cairo_save(cr);
+    cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+    for (int i = 0; i < count; ++i) {
+        const double x = x0 + rand01(seed) * (x1 - x0);
+        const double y = y0 + rand01(seed) * (y1 - y0);
+        const double len = lenMin + rand01(seed) * (lenMax - lenMin);
+        const double ang = baseAngle + (rand01(seed) - 0.5) * spread;
+        const double curl = (rand01(seed) - 0.5) * 4.2;
+        const double w = 0.35 + rand01(seed) * 0.85;
+        const double a = aMin + rand01(seed) * (aMax - aMin);
+        const RGB& c = pal[int(rand01(seed) * npal) % npal];
+        fiber(cr, x, y, ang, len, curl, w, c, a);
+    }
+    cairo_restore(cr);
+    cairo_new_path(cr);
+}
+
+// edge: 0 top, 1 bottom, 2 left, 3 right (fibres point inward)
+inline void edgeFringe(cairo_t* cr, unsigned seed, int edge, const RGB* pal, int npal,
+                       double x0, double y0, double x1, double y1, int count,
+                       double alphaMin, double alphaMax, double lenMin, double lenMax)
+{
+    cairo_save(cr);
+    cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+    for (int i = 0; i < count; ++i) {
+        double x, y, ang;
+        if (edge == 0) {
+            x = x0 + rand01(seed) * (x1 - x0); y = y0 + rand01(seed) * 10;
+            ang = M_PI / 2 + (rand01(seed) - 0.5) * 1.15;
+        } else if (edge == 1) {
+            x = x0 + rand01(seed) * (x1 - x0); y = y1 - rand01(seed) * 10;
+            ang = -M_PI / 2 + (rand01(seed) - 0.5) * 1.15;
+        } else if (edge == 2) {
+            x = x0 + rand01(seed) * 10; y = y0 + rand01(seed) * (y1 - y0);
+            ang = (rand01(seed) - 0.5) * 1.15;
+        } else {
+            x = x1 - rand01(seed) * 10; y = y0 + rand01(seed) * (y1 - y0);
+            ang = M_PI + (rand01(seed) - 0.5) * 1.15;
+        }
+        const double len = lenMin + rand01(seed) * (lenMax - lenMin);
+        const double curl = (rand01(seed) - 0.5) * 6.5;
+        const double w = 0.4 + rand01(seed) * 0.9;
+        const double a = alphaMin + rand01(seed) * (alphaMax - alphaMin);
+        const RGB& c = pal[int(rand01(seed) * npal) % npal];
+        fiber(cr, x, y, ang, len, curl, w, c, a);
+    }
+    cairo_restore(cr);
+    cairo_new_path(cr);
+}
+
 // ---- parts -----------------------------------------------------------
+
 
 inline void screw(cairo_t* cr, double x, double y)
 {
@@ -167,24 +299,28 @@ inline void body(cairo_t* cr)
     cairo_fill(cr);
     cairo_pattern_destroy(g);
 
-    // woven texture
-    cairo_save(cr);
-    cairo_set_line_width(cr, 0.6);
-    for (int i = 0; i < 46; ++i) {
-        const double y = 3 + i * 11.3;
-        set(cr, kInk, 0.035 + 0.012 * ((i % 3) == 0));
-        cairo_move_to(cr, 0, y);
-        cairo_line_to(cr, W, y + 1.5);
-        cairo_stroke(cr);
-    }
-    for (int i = 0; i < 18; ++i) {
-        const double x = 6 + i * 17.0;
-        set(cr, kCream, 0.05);
-        cairo_move_to(cr, x, 0);
-        cairo_line_to(cr, x + 3, H);
-        cairo_stroke(cr);
-    }
-    cairo_restore(cr);
+    // brushed mohair: a soft, mottled pile, then a directional nap and a
+    // shorter cross layer for depth
+    mottle(cr, 0x1b873593u, 0, 0, W, H, 220, kFluffBody, 5,
+           8.0, 34.0, 0.022, 0.085);
+    mottle(cr, 0xcc9e2d51u, 0, 0, W, H, 140, kFluffEdge, 5,
+           6.0, 24.0, 0.018, 0.060);
+    fluffField(cr, 0x9e3779b9u, 2, 2, W - 2, H - 2, 2200, kFluffBody, 5,
+               2.0, 8.0, 0.045, 0.17, 0.0, 1.6);
+    fluffField(cr, 0x85ebca6bu, 2, 2, W - 2, H - 2, 800, kFluffBody, 5,
+               1.5, 6.0, 0.035, 0.13, 1.15, 1.5);
+    fluffField(cr, 0x27d4eb2fu, 2, 2, W - 2, H - 2, 1300, kFluffBody, 5,
+               0.5, 2.2, 0.06, 0.18, 0.35, 2.6);
+
+    // a soft sheen across the nap
+    cairo_pattern_t* sheen = cairo_pattern_create_linear(0, H, W, 0);
+    cairo_pattern_add_color_stop_rgba(sheen, 0.0, 1.0, 0.98, 0.92, 0.0);
+    cairo_pattern_add_color_stop_rgba(sheen, 0.45, 1.0, 0.98, 0.92, 0.055);
+    cairo_pattern_add_color_stop_rgba(sheen, 0.7, 1.0, 0.98, 0.92, 0.0);
+    cairo_set_source(cr, sheen);
+    cairo_rectangle(cr, 0, 0, W, H);
+    cairo_fill(cr);
+    cairo_pattern_destroy(sheen);
 
     // rust band behind the knobs
     cairo_rectangle(cr, 0, 104, W, 124);
@@ -194,23 +330,77 @@ inline void body(cairo_t* cr)
     cairo_set_source(cr, bg);
     cairo_fill(cr);
     cairo_pattern_destroy(bg);
-    // stitched edges
+
+    mottle(cr, 0x7feb352du, 0, 104, W, 228, 130, kFluffBand, 5,
+           6.0, 22.0, 0.025, 0.085);
+
+    // woven threads under the nap
     cairo_save(cr);
-    cairo_set_line_width(cr, 0.9);
-    const double dash[2] = { 3.0, 3.0 };
-    cairo_set_dash(cr, dash, 2, 0);
-    set(cr, kCream, 0.45);
-    cairo_move_to(cr, 6, 108);
-    cairo_line_to(cr, W - 6, 108);
-    cairo_move_to(cr, 6, 224);
-    cairo_line_to(cr, W - 6, 224);
-    cairo_stroke(cr);
+    cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+    for (int i = 0; i < 6; ++i) {
+        const double y = 114 + i * 19.0;
+        set(cr, i & 1 ? kFluffBand[4] : kFluffBand[3], 0.030);
+        cairo_set_line_width(cr, 4.2);
+        cairo_move_to(cr, -2, y);
+        for (int k = 1; k <= 6; ++k)
+            cairo_line_to(cr, k * W / 6.0, y + std::sin(k * 1.7 + i) * 1.6);
+        cairo_stroke(cr);
+    }
     cairo_restore(cr);
+
+    // the band is brushed too, with a warm/cool fibre mix
+    fluffField(cr, 0x27d4eb2fu, 2, 106, W - 2, 226, 900, kFluffBand, 5,
+               2.0, 8.0, 0.05, 0.22, 0.0, 1.6);
+    // soft shadow above and below the band
+    cairo_pattern_t* shTop = cairo_pattern_create_linear(0, 100, 0, 114);
+    cairo_pattern_add_color_stop_rgba(shTop, 0, 0, 0, 0, 0.16);
+    cairo_pattern_add_color_stop_rgba(shTop, 1, 0, 0, 0, 0.0);
+    cairo_set_source(cr, shTop);
+    cairo_rectangle(cr, 0, 100, W, 14);
+    cairo_fill(cr);
+    cairo_pattern_destroy(shTop);
+    cairo_pattern_t* shBot = cairo_pattern_create_linear(0, 218, 0, 232);
+    cairo_pattern_add_color_stop_rgba(shBot, 0, 0, 0, 0, 0.0);
+    cairo_pattern_add_color_stop_rgba(shBot, 1, 0, 0, 0, 0.16);
+    cairo_set_source(cr, shBot);
+    cairo_rectangle(cr, 0, 218, W, 14);
+    cairo_fill(cr);
+    cairo_pattern_destroy(shBot);
+
+    // a fuzzy transition along the band edges
+    edgeFringe(cr, 0x165667b1u, 0, kFluffBand, 5, 2, 104, W - 2, 112, 110,
+               0.12, 0.34, 5.0, 13.0);
+    edgeFringe(cr, 0xd3a2646cu, 1, kFluffBand, 5, 2, 220, W - 2, 228, 110,
+               0.12, 0.34, 5.0, 13.0);
+
+    // the case edge is a soft, hairy fringe
+    edgeFringe(cr, 0xc2b2ae35u, 0, kFluffEdge, 5, 3, 2, W - 3, 4, 380,
+               0.10, 0.30, 2.5, 8.0);
+    edgeFringe(cr, 0x27d4eb2fu, 1, kFluffEdge, 5, 3, H - 4, W - 3, H - 2, 380,
+               0.10, 0.30, 2.5, 8.0);
+    edgeFringe(cr, 0x9e3779b9u, 2, kFluffEdge, 5, 2, 2, W - 2, 4, 320,
+               0.10, 0.28, 2.5, 7.0);
+    edgeFringe(cr, 0x85ebca6bu, 3, kFluffEdge, 5, 2, H - 2, W - 4, H - 2, 320,
+               0.10, 0.28, 2.5, 7.0);
+
+    // soft inner vignette so the fluff reads as a raised, padded surface
+    cairo_pattern_t* vig = cairo_pattern_create_radial(W / 2, H / 2, H * 0.26,
+                                                       W / 2, H / 2, H * 0.78);
+    cairo_pattern_add_color_stop_rgba(vig, 0, 0, 0, 0, 0.0);
+    cairo_pattern_add_color_stop_rgba(vig, 1, 0.10, 0.06, 0.03, 0.14);
+    cairo_set_source(cr, vig);
+    cairo_rectangle(cr, 0, 0, W, H);
+    cairo_fill(cr);
+    cairo_pattern_destroy(vig);
 
     // case edge
     cairo_rectangle(cr, 1.5, 1.5, W - 3, H - 3);
     cairo_set_line_width(cr, 2.4);
-    set(cr, kInk, 0.55);
+    set(cr, kInk, 0.50);
+    cairo_stroke(cr);
+    cairo_rectangle(cr, 4.0, 4.0, W - 8, H - 8);
+    cairo_set_line_width(cr, 1.2);
+    set(cr, kInk, 0.12);
     cairo_stroke(cr);
 
     // logo
@@ -218,6 +408,9 @@ inline void body(cairo_t* cr)
     text(cr, "F U Z Z   ·   D I S T O R T I O N", W / 2, 96, 6.4, kInk, kCenter, true);
 
     // knob labels in the band
+    text(cr, "SUSTAIN", KX[0] + 0.6, 201.6, 7.6, kInk, kCenter, true, "DejaVu Sans", 76, 0.42);
+    text(cr, "TONE",    KX[1] + 0.6, 201.6, 7.6, kInk, kCenter, true, "DejaVu Sans", 76, 0.42);
+    text(cr, "VOLUME",  KX[2] + 0.6, 201.6, 7.6, kInk, kCenter, true, "DejaVu Sans", 76, 0.42);
     text(cr, "SUSTAIN", KX[0], 201, 7.6, kCream, kCenter, true, "DejaVu Sans", 76);
     text(cr, "TONE",    KX[1], 201, 7.6, kCream, kCenter, true, "DejaVu Sans", 76);
     text(cr, "VOLUME",  KX[2], 201, 7.6, kCream, kCenter, true, "DejaVu Sans", 76);

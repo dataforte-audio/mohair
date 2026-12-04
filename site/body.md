@@ -13,6 +13,10 @@ high-frequency filters in three steps.
 
 ## Circuit model
 
+The faceplate is drawn in cairo as a brushed mohair surface — a mottled
+pile, a directional nap, a fuzzy case fringe and a fluffy rust band — and the
+same drawing produces the modgui.
+
 The audio path is solved, not fitted. The four common-emitter stages use an
 Ebers-Moll transistor with both junctions and trapezoidal capacitor
 companions; each clipping stage adds the anti-parallel 1N914 pair and the
