@@ -1,0 +1,203 @@
+[
+  {
+    "name": "V2 '73 — default",
+    "values": {
+      "sustain": 5,
+      "tone": 5,
+      "volume": 5,
+      "model": 1,
+      "tonebypass": 0,
+      "mids": 0,
+      "wicker": 0
+    },
+    "source": "Aion FX Halo 'Gilmour '73 Ram's Head' component set"
+  },
+  {
+    "name": "Gilmour — Animals",
+    "values": {
+      "sustain": 7,
+      "tone": 4.5,
+      "volume": 6,
+      "model": 1,
+      "tonebypass": 0,
+      "mids": 0,
+      "wicker": 0
+    },
+    "artist": "David Gilmour",
+    "song": "Dogs, Pigs (Three Different Ones)",
+    "source": "Ram's Head-era V2, sustain high and tone just below noon; Gilmour used this circuit live in the mid-1970s. Knob positions are a house reconstruction, not a published setting."
+  },
+  {
+    "name": "Gilmour — The Wall",
+    "values": {
+      "sustain": 8,
+      "tone": 5,
+      "volume": 6,
+      "model": 1,
+      "tonebypass": 0,
+      "mids": 0,
+      "wicker": 0
+    },
+    "artist": "David Gilmour",
+    "song": "Another Brick in the Wall, Part 2, Comfortably Numb",
+    "source": "Big Muff into a clean Hiwatt-style backline; the '73 circuit with the sustain up. House reconstruction."
+  },
+  {
+    "name": "Siamese Dream",
+    "values": {
+      "sustain": 8,
+      "tone": 5,
+      "volume": 5,
+      "model": 2,
+      "tonebypass": 0,
+      "mids": 0,
+      "wicker": 0
+    },
+    "artist": "Billy Corgan",
+    "song": "Cherub Rock, Today",
+    "source": "1978 op-amp V4 circuit; Corgan's Siamese Dream sound is the op-amp Big Muff layered on the console. House reconstruction."
+  },
+  {
+    "name": "Soviet Doom",
+    "values": {
+      "sustain": 8,
+      "tone": 2.5,
+      "volume": 6,
+      "model": 3,
+      "tonebypass": 0,
+      "mids": 0,
+      "wicker": 0
+    },
+    "source": "Green Russian / Civil War component set, tone rolled down for the thunderous low end."
+  },
+  {
+    "name": "Black Russian",
+    "values": {
+      "sustain": 7,
+      "tone": 5,
+      "volume": 6,
+      "model": 4,
+      "tonebypass": 0,
+      "mids": 0,
+      "wicker": 0
+    },
+    "source": "Black Russian component set: the later 470 pF feedback caps, a little leaner and grittier than the green unit."
+  },
+  {
+    "name": "NYC Wall",
+    "values": {
+      "sustain": 7,
+      "tone": 5,
+      "volume": 6,
+      "model": 5,
+      "tonebypass": 0,
+      "mids": 0,
+      "wicker": 0
+    },
+    "source": "2000 NYC reissue component set, the modern standard sound."
+  },
+  {
+    "name": "Wicker Bright",
+    "values": {
+      "sustain": 6,
+      "tone": 5,
+      "volume": 5,
+      "model": 6,
+      "tonebypass": 0,
+      "mids": 0,
+      "wicker": 2
+    },
+    "source": "Tone Wicker component set with the wicker fully open, for a raspy cutting top end."
+  },
+  {
+    "name": "Wicker Half",
+    "values": {
+      "sustain": 6,
+      "tone": 5,
+      "volume": 5,
+      "model": 6,
+      "tonebypass": 0,
+      "mids": 0,
+      "wicker": 1
+    },
+    "source": "Tone Wicker component set, wicker in the half position."
+  },
+  {
+    "name": "Flat Mids",
+    "values": {
+      "sustain": 6,
+      "tone": 5,
+      "volume": 5,
+      "model": 1,
+      "tonebypass": 0,
+      "mids": 1,
+      "wicker": 0
+    },
+    "source": "Aion FX Halo midrange switch, flat position; useful when the scooped Muff disappears in a band mix."
+  },
+  {
+    "name": "Mid Hump Lead",
+    "values": {
+      "sustain": 7,
+      "tone": 5,
+      "volume": 5.5,
+      "model": 1,
+      "tonebypass": 0,
+      "mids": 2,
+      "wicker": 0
+    },
+    "source": "Aion FX Halo midrange switch, mid-hump position, for solos."
+  },
+  {
+    "name": "Tone Bypass Slam",
+    "values": {
+      "sustain": 7,
+      "tone": 5,
+      "volume": 4,
+      "model": 1,
+      "tonebypass": 1,
+      "mids": 0,
+      "wicker": 0
+    },
+    "source": "Tone stack bypassed: unfiltered, louder and more aggressive."
+  },
+  {
+    "name": "Triangle Fuzz",
+    "values": {
+      "sustain": 8,
+      "tone": 6,
+      "volume": 5.5,
+      "model": 0,
+      "tonebypass": 0,
+      "mids": 0,
+      "wicker": 0
+    },
+    "source": "1969 Triangle component set: rawer and more open than the later V2."
+  },
+  {
+    "name": "Clean Up",
+    "values": {
+      "sustain": 1,
+      "tone": 6,
+      "volume": 7,
+      "model": 0,
+      "tonebypass": 0,
+      "mids": 0,
+      "wicker": 0
+    },
+    "source": "Sustain near minimum; the circuit's low-gain clean/edge-of-breakup region."
+  },
+  {
+    "name": "Bass Muff",
+    "values": {
+      "sustain": 7,
+      "tone": 1.5,
+      "volume": 6.5,
+      "model": 3,
+      "tonebypass": 0,
+      "mids": 0,
+      "wicker": 0
+    },
+    "source": "Green Russian with the tone almost fully down, the classic bass-heavy setting."
+  }
+]

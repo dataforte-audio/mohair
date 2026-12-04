@@ -1,0 +1,47 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dataforte-audio/site-spec/v1/plugin.schema.json",
+  "schema_version": 1,
+  "id": "mohair",
+  "name": "Mohair",
+  "tagline": "Seven Big Muff circuits, from the 1969 Triangle to the Tone Wicker",
+  "categories": ["fuzz", "distortion"],
+  "tags": ["fuzz", "distortion", "gilmour", "corgan", "soviet", "op-amp", "tone-wicker"],
+  "features": [
+    "Seven traced variants in one plugin: Triangle, V2, op-amp, Green Russian, Black Russian, NYC and Tone Wicker",
+    "Four common-emitter stages and both diode-feedback clippers solved per sample",
+    "The passive tone stack, with scoop / flat / hump mids and a tone bypass",
+    "Three-step wicker switch that opens the high-frequency filters",
+    "LV2 with modgui, VST3, CLAP and a standalone JACK app"
+  ],
+  "based_on": {
+    "circuit": "Big Muff Pi",
+    "maker": "Electro-Harmonix",
+    "note": "Seven significant circuit versions, after the Aion FX Halo and Corvus traces and Kit Rae's version schematics; the name is used only to say what is modelled."
+  },
+  "status": "stable",
+  "hero": "images/hero.png",
+  "hero_alt": "Mohair at its default V2 settings",
+  "gallery": [],
+  "demos": [],
+  "presets_file": "presets.json",
+  "attribution": [
+    {
+      "name": "DPF",
+      "license": "GPL-2.0-or-later",
+      "url": "https://github.com/DISTRHO/DPF"
+    },
+    {
+      "name": "cairo",
+      "license": "LGPL-2.1-or-later / MPL-1.1",
+      "url": "https://www.cairographics.org"
+    },
+    {
+      "name": "Bitcount",
+      "license": "SIL Open Font License 1.1",
+      "url": "https://github.com/sepandansari/bitcount"
+    }
+  ],
+  "links": {
+    "github": "https://github.com/dataforte-audio/mohair"
+  }
+}
