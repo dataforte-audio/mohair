@@ -129,13 +129,25 @@ struct Mna
         b[ei] += die[0] * vb + die[1] * vc + die[2] * ve;
     }
 
+    // linearised hybrid-pi NPN at the solved DC point (AC solve)
+    void bjtLinear(int bi, int ci, int ei, double rpi, double gm, double ro)
+    {
+        const double gpi = 1.0 / rpi, go = 1.0 / ro;
+        A[bi][bi] += gpi; A[bi][ei] -= gpi; A[ei][bi] -= gpi; A[ei][ei] += gpi;
+        A[ci][bi] += gm;  A[ci][ei] -= gm;  A[ei][bi] -= gm;  A[ei][ei] += gm;
+        A[ci][ci] += go;  A[ci][ei] -= go;  A[ei][ci] -= go;  A[ei][ei] += go;
+    }
+
     // anti-parallel silicon pair between a and b
     void diodePair(int ai, int bi)
     {
         const double v = x[ai] - x[bi];
         const double a = clampd(v / kVT, -40.0, 40.0);
-        const double i = 2.0 * kISD * std::sinh(a);
-        const double d = 2.0 * kISD / kVT * std::cosh(a);
+        const double ea = std::exp(a), inv = 1.0 / ea;
+        const double sn = 0.5 * (ea - inv);
+        const double cs = 0.5 * (ea + inv);
+        const double i = 2.0 * kISD * sn;
+        const double d = 2.0 * kISD / kVT * cs;
         b[ai] -= i;
         b[bi] += i;
         A[ai][ai] += d; A[ai][bi] -= d;
@@ -417,16 +429,10 @@ void Engine::solveDc()
 void Engine::resetStates()
 {
     for (Stage* s : { &q1, &q2, &q3, &q4 }) {
-        std::memcpy(s->x, s->dc, sizeof s->x);
+        std::memset(s->x, 0, sizeof s->x);
         s->vMill = s->iMill = 0.0;
         s->v6 = s->i6 = s->v5 = s->i5 = 0.0;
     }
-    q1.vMill = q1.dc[2] - q1.dc[0];
-    q1.iMill = 0.0;
-    q2.v6 = q2.dc[2] - q2.dc[0]; q2.i6 = 0.0; q2.v5 = 0.0; q2.i5 = 0.0;
-    q2.x[3] = q2.dc[0];
-    q3.v6 = q3.dc[2] - q3.dc[0]; q3.i6 = 0.0; q3.v5 = 0.0; q3.i5 = 0.0;
-    q3.x[3] = q3.dc[0];
     fPre1.x = fPre1.y = 0.0;
     fPre2.x = fPre2.y = 0.0;
     fPre3.x = fPre3.y = 0.0;
@@ -515,15 +521,14 @@ double Engine::runStage(Stage& s, double vin)
         m.x = x;
 
         if (s.grb > 0) m.R(b, b, s.grb);
-        if (s.gBiasVcc > 0) { m.R(b, b, s.gBiasVcc); m.b[b] += s.gBiasVcc * kVCC; }
+        if (s.gBiasVcc > 0) m.R(b, b, s.gBiasVcc);
         if (s.gBiasGnd > 0) m.R(b, b, s.gBiasGnd);
         if (s.grf > 0) m.R(b, c, s.grf);
         m.R(e, e, s.gre);
         m.R(c, c, s.grc);
-        m.b[c] += s.grc * kVCC;
         m.R(c, c, s.grl);
 
-        // input source through the series resistor
+        // input source through the series resistor (AC offset)
         m.A[b][b] += s.grser;
         m.b[b] += s.grser * vin;
 
@@ -539,7 +544,7 @@ double Engine::runStage(Stage& s, double vin)
             m.b[mm] = 0.0;
         }
 
-        m.bjt(b, c, e);
+        m.bjtLinear(b, c, e, s.rpi, s.gm, s.ro);
 
         double nx[4];
         if (!m.solve(nx)) break;
@@ -826,16 +831,16 @@ void Engine::process(const float* in, float* out, uint32_t frames)
         if (fModel == kModelOpAmp) {
             y = runOpAmp(xin);
         } else {
-            const double vc1 = runStage(q1, q1.dc[0] + hpOnePoleA(xin, fPre1.x, fPre1.y, fPreA1));
-            const double vw = runSustain(vc1 - q1.dc[2]);
-            const double vc2 = runStage(q2, q2.dc[0] + hpOnePoleA(vw, fPre2.x, fPre2.y, fPreA2));
-            const double vc3 = runStage(q3, q3.dc[0] + hpOnePoleA(vc2 - q2.dc[2], fPre3.x, fPre3.y, fPreA3));
+            const double vc1 = runStage(q1, hpOnePoleA(xin, fPre1.x, fPre1.y, fPreA1));
+            const double vw = runSustain(vc1);
+            const double vc2 = runStage(q2, hpOnePoleA(vw, fPre2.x, fPre2.y, fPreA2));
+            const double vc3 = runStage(q3, hpOnePoleA(vc2, fPre3.x, fPre3.y, fPreA3));
             double rth = 0.0;
-            const double vtw = runTone(vc3 - q3.dc[2], rth);
-            const double vq4 = fToneBypass ? (vc3 - q3.dc[2]) : vtw;
+            const double vtw = runTone(vc3, rth);
+            const double vq4 = fToneBypass ? vc3 : vtw;
             const double rser = fToneBypass ? 0.0 : rth;
-            const double vc4 = runQ4(q4.dc[0] + hpOnePoleA(vq4, fPre4.x, fPre4.y, fPreA4), rser);
-            const double hpo = hpOnePole(vc4 - q4.dc[2], fOutHpX, fOutHpY,
+            const double vc4 = runQ4(hpOnePoleA(vq4, fPre4.x, fPre4.y, fPreA4), rser);
+            const double hpo = hpOnePole(vc4, fOutHpX, fOutHpY,
                                          1.0 / (2.0 * kPI * 100e3 * v.C13));
             y = fVolume * hpo;
         }

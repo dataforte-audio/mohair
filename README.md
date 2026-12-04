@@ -149,6 +149,9 @@ only.
 * `test-modgui` — headless Chrome against the cairo artwork, plus the port
   group check.
 
+CPU: **2.96 % of one x86-64 core** at 48 kHz (default V2, 256-sample blocks),
+or roughly 8–12 % of one Raspberry Pi 4 core.
+
 ## Layout
 
 ```
